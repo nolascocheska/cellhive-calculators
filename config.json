@@ -1,0 +1,18 @@
+{
+  "site_name": "Cellhive Calculators",
+  "base_url": "https://nolascocheska.github.io/cellhive-calculators",
+  "etsy_shop_url": "https://www.etsy.com/shop/Cellhive",
+  "tracker_links": {
+    "small-business": "",
+    "etsy-seller": "",
+    "reseller": "",
+    "cleaning-business": "",
+    "beauty-pro": "",
+    "photographer": "",
+    "freelancer": "",
+    "driver": "",
+    "pet-care": "",
+    "home-bakery": ""
+  },
+  "etsy_live": false
+}

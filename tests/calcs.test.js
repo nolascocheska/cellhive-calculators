@@ -1,0 +1,51 @@
+// Hand-worked expectations for every calculator. Run: node --test tests/
+const test = require("node:test");
+const assert = require("node:assert");
+const { compute } = require("../site/assets/calcs.js");
+const near = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} != ${b}`);
+
+test("etsy-fee: $25 item + $5 shipping, US rates, no offsite ads", () => {
+  const r = compute("etsy-fee", { price: 25, shipping_charged: 5, item_cost: 6, ship_cost: 4.5, txn_pct: 6.5, proc_pct: 3, proc_fixed: 0.25, listing_fee: 0.2, offsite_pct: 0, target_margin: 40 });
+  near(r.fees, 3.30); near(r.profit, 16.20); near(r.margin, 0.54, 0.0001);
+  near(r.break_even_price, 7.10); near(r.target_price, 16.68);
+});
+test("etsy-fee: offsite ads 15% and the $100 cap", () => {
+  near(compute("etsy-fee", { price: 25, shipping_charged: 5, item_cost: 6, ship_cost: 4.5, txn_pct: 6.5, proc_pct: 3, proc_fixed: 0.25, listing_fee: 0.2, offsite_pct: 15 }).profit, 11.70);
+  const big = compute("etsy-fee", { price: 1000, shipping_charged: 0, item_cost: 0, ship_cost: 0, txn_pct: 0, proc_pct: 0, proc_fixed: 0, listing_fee: 0, offsite_pct: 15 });
+  near(big.fees, 100);
+});
+test("cleaning-price", () => {
+  const r = compute("cleaning-price", { hours: 3, pay: 30, supplies: 8, miles: 12, mileage_rate: 0.725, other: 0, margin: 20, card_fee: 2.9, sqft: 1800 });
+  near(r.cost, 106.70); near(r.price, 138.39); assert.strictEqual(r.rounded, 140); near(r.profit, 29.24); near(r.hourly, 39.75); near(r.per_sqft, 0.0778, 0.0001);
+});
+test("cake-price", () => {
+  const r = compute("cake-price", { ingredients: 12, packaging: 3, hours: 2.5, wage: 20, overhead: 2, margin: 30, card_fee: 2.9, servings: 12 });
+  near(r.cost, 67); near(r.price, 99.85); assert.strictEqual(r.rounded, 100); near(r.profit, 30.10); near(r.per_serving, 8.33);
+});
+test("pet-rate", () => {
+  const r = compute("pet-rate", { minutes: 30, travel_minutes: 10, pay: 25, supplies: 0.5, miles: 3, mileage_rate: 0.725, margin: 15, app_fee: 0, visits: 10 });
+  near(r.cost, 19.34); near(r.price, 22.76); assert.strictEqual(r.rounded, 23); near(r.weekly_gross, 230); near(r.weekly_keep, 203.25); near(r.hourly, 30.49);
+});
+test("reseller-profit", () => {
+  const r = compute("reseller-profit", { sale_price: 45, shipping_charged: 0, item_cost: 8, fee_pct: 13.25, fee_fixed: 0.4, ship_cost: 0, other: 0, target_margin: 50 });
+  near(r.fees, 6.36); near(r.profit, 30.64); near(r.roi, 3.83); near(r.margin, 0.681, 0.001); near(r.break_even, 9.68); near(r.target_price, 22.86);
+});
+test("freelance-rate", () => {
+  const r = compute("freelance-rate", { take_home: 60000, expenses: 6000, tax_pct: 25, billable_hours: 25, weeks_off: 6 });
+  near(r.revenue, 86000); assert.strictEqual(r.billable, 1150); near(r.rate, 74.78); assert.strictEqual(r.rounded, 75); assert.strictEqual(r.day_rate, 600); near(r.monthly, 7166.67);
+});
+test("driver-earnings", () => {
+  const r = compute("driver-earnings", { earnings: 250, hours: 12, miles: 280, gas_price: 3.5, mpg: 28, wear_per_mile: 0.1, other: 0, mileage_rate: 0.725 });
+  near(r.car_cost, 63); near(r.net, 187); near(r.gross_hourly, 20.83); near(r.net_hourly, 15.58); near(r.per_mile, 0.89); near(r.deduction, 203);
+});
+test("photo-session", () => {
+  const r = compute("photo-session", { shoot_hours: 1, edit_hours: 3, admin_hours: 1, miles: 20, mileage_rate: 0.725, costs: 8, hourly: 50, margin: 30, card_fee: 2.9 });
+  near(r.cost, 272.5); near(r.price, 406.11); assert.strictEqual(r.rounded, 410); near(r.hourly_real, 75.12);
+});
+test("salon-price", () => {
+  const r = compute("salon-price", { minutes: 90, product: 18, rent_week: 275, hours_week: 32, pay: 45, margin: 25, card_fee: 2.6 });
+  near(r.rent_per_hour, 8.59); near(r.cost, 98.39); near(r.price, 135.90); assert.strictEqual(r.rounded, 140); near(r.profit, 37.97);
+});
+test("guards: impossible margins give NaN instead of a wrong price", () => {
+  assert.ok(Number.isNaN(compute("cake-price", { ingredients: 10, margin: 99, card_fee: 5 }).price));
+});
