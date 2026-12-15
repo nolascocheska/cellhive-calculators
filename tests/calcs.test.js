@@ -46,6 +46,32 @@ test("salon-price", () => {
   const r = compute("salon-price", { minutes: 90, product: 18, rent_week: 275, hours_week: 32, pay: 45, margin: 25, card_fee: 2.6 });
   near(r.rent_per_hour, 8.59); near(r.cost, 98.39); near(r.price, 135.90); assert.strictEqual(r.rounded, 140); near(r.profit, 37.97);
 });
+test("markup-margin: $20 cost, $30 price, 40% target margin, 50% target markup", () => {
+  // profit = 30 − 20 = 10; markup = 10 ÷ 20 = 50%; margin = 10 ÷ 30 = 33.33%
+  // price for 40% margin = 20 ÷ (1 − 0.40) = 33.33; that markup = 0.40 ÷ 0.60 = 66.67%
+  // price for 50% markup = 20 × 1.50 = 30; that margin = 0.50 ÷ 1.50 = 33.33%
+  const r = compute("markup-margin", { cost: 20, price: 30, target_margin: 40, target_markup: 50 });
+  near(r.profit, 10); near(r.markup, 0.5, 0.0001); near(r.margin, 0.3333, 0.0001);
+  near(r.price_for_margin, 33.33); near(r.markup_for_margin, 0.6667, 0.0001);
+  near(r.price_for_markup, 30); near(r.margin_for_markup, 0.3333, 0.0001);
+});
+test("markup-margin: $12 cost, $15 price, 25% both ways", () => {
+  // profit = 15 − 12 = 3; markup = 3 ÷ 12 = 25%; margin = 3 ÷ 15 = 20%
+  // price for 25% margin = 12 ÷ 0.75 = 16; markup = 0.25 ÷ 0.75 = 33.33%
+  // price for 25% markup = 12 × 1.25 = 15; margin = 0.25 ÷ 1.25 = 20%
+  const r = compute("markup-margin", { cost: 12, price: 15, target_margin: 25, target_markup: 25 });
+  near(r.profit, 3); near(r.markup, 0.25, 0.0001); near(r.margin, 0.2, 0.0001);
+  near(r.price_for_margin, 16); near(r.markup_for_margin, 0.3333, 0.0001);
+  near(r.price_for_markup, 15); near(r.margin_for_markup, 0.2, 0.0001);
+});
+test("markup-margin guards: 100% margin, zero or negative cost give NaN", () => {
+  const r = compute("markup-margin", { cost: 0, price: 10, target_margin: 100, target_markup: -100 });
+  assert.ok(Number.isNaN(r.markup)); assert.ok(Number.isNaN(r.price_for_margin)); assert.ok(Number.isNaN(r.markup_for_margin));
+  assert.ok(Number.isNaN(r.price_for_markup)); assert.ok(Number.isNaN(r.margin_for_markup));
+  near(r.margin, 1, 0.0001); // 10 − 0 = 10; 10 ÷ 10 = 100%
+  const neg = compute("markup-margin", { cost: -5, price: 10, target_margin: 30, target_markup: 30 });
+  assert.ok(Number.isNaN(neg.profit)); assert.ok(Number.isNaN(neg.price_for_margin)); assert.ok(Number.isNaN(neg.price_for_markup));
+});
 test("guards: impossible margins give NaN instead of a wrong price", () => {
   assert.ok(Number.isNaN(compute("cake-price", { ingredients: 10, margin: 99, card_fee: 5 }).price));
 });

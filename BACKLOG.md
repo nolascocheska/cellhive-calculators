@@ -4,7 +4,7 @@ Status: `todo` · `built` · `blocked: <reason>`
 
 | # | Slug | Calculator | Links to tracker (niche key) | Status |
 |---|---|---|---|---|
-| 1 | markup-vs-margin-calculator | Markup vs. Margin Calculator | small-business | todo |
+| 1 | markup-vs-margin-calculator | Markup vs. Margin Calculator | small-business | built |
 | 2 | break-even-calculator | Break-Even Calculator (units and revenue) | small-business | todo |
 | 3 | cookie-pricing-calculator | Cookie Pricing Calculator (per dozen) | home-bakery | todo |
 | 4 | cupcake-pricing-calculator | Cupcake Pricing Calculator | home-bakery | todo |

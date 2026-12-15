@@ -120,6 +120,22 @@
       const rounded = ceilTo(price, 5);
       return { rent_per_hour: rentPerHour, cost, price, rounded, profit: rounded * (1 - pct(i.card_fee)) - cost };
     },
+    // ------------------------------------------------------------ Markup vs. margin
+    "markup-margin": (i) => {
+      const cost = n(i.cost), price = n(i.price);
+      const m = pct(i.target_margin), k = pct(i.target_markup);
+      const ok = cost >= 0 && price >= 0;
+      const profit = ok ? price - cost : NaN;
+      return {
+        profit,
+        markup: cost > 0 ? profit / cost : NaN,
+        margin: price > 0 ? profit / price : NaN,
+        price_for_margin: cost >= 0 && m < 1 ? cost / (1 - m) : NaN,
+        markup_for_margin: m < 1 ? m / (1 - m) : NaN,
+        price_for_markup: cost >= 0 && k > -1 ? cost * (1 + k) : NaN,
+        margin_for_markup: k > -1 ? k / (1 + k) : NaN,
+      };
+    },
   };
 
   const api = { compute: (id, inputs) => CALCS[id](inputs), ids: Object.keys(CALCS) };
