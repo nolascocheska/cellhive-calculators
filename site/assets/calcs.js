@@ -136,6 +136,20 @@
         margin_for_markup: k > -1 ? k / (1 + k) : NaN,
       };
     },
+    // ------------------------------------------------------------ Break-even (units and revenue)
+    "break-even": (i) => {
+      const fixed = n(i.fixed_costs), price = n(i.price), target = n(i.target_profit);
+      const contribution = price * (1 - pct(i.card_fee)) - n(i.var_cost);
+      const ok = fixed >= 0 && price > 0 && contribution > 0 && n(i.var_cost) >= 0 && pct(i.card_fee) >= 0;
+      const wholeUnits = (v) => Math.ceil(v - 1e-9); // you can't sell part of a unit
+      const units = ok ? wholeUnits(fixed / contribution) : NaN;
+      const targetUnits = ok && target >= 0 ? wholeUnits((fixed + target) / contribution) : NaN;
+      return {
+        contribution: ok ? contribution : NaN, cm_ratio: ok ? contribution / price : NaN,
+        units, revenue: units * price, per_day: n(i.days) > 0 ? units / n(i.days) : NaN,
+        target_units: targetUnits, target_revenue: targetUnits * price,
+      };
+    },
   };
 
   const api = { compute: (id, inputs) => CALCS[id](inputs), ids: Object.keys(CALCS) };

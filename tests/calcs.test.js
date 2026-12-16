@@ -72,6 +72,29 @@ test("markup-margin guards: 100% margin, zero or negative cost give NaN", () => 
   const neg = compute("markup-margin", { cost: -5, price: 10, target_margin: 30, target_markup: 30 });
   assert.ok(Number.isNaN(neg.profit)); assert.ok(Number.isNaN(neg.price_for_margin)); assert.ok(Number.isNaN(neg.price_for_markup));
 });
+test("break-even: $3,000 fixed, $50 price, $20 cost, no card fee", () => {
+  // contribution = 50 × (1 − 0) − 20 = 30; ratio = 30 ÷ 50 = 60%
+  // units = 3000 ÷ 30 = 100; revenue = 100 × 50 = 5,000; per day = 100 ÷ 25 = 4
+  // target units = (3000 + 1500) ÷ 30 = 150; revenue = 150 × 50 = 7,500
+  const r = compute("break-even", { fixed_costs: 3000, price: 50, var_cost: 20, card_fee: 0, target_profit: 1500, days: 25 });
+  near(r.contribution, 30); near(r.cm_ratio, 0.6, 0.0001); assert.strictEqual(r.units, 100); near(r.revenue, 5000);
+  near(r.per_day, 4); assert.strictEqual(r.target_units, 150); near(r.target_revenue, 7500);
+});
+test("break-even: $2,000 fixed, $25 price, $10 cost, 3% card fee (rounds up)", () => {
+  // contribution = 25 − 25 × 0.03 − 10 = 25 − 0.75 − 10 = 14.25; ratio = 14.25 ÷ 25 = 57%
+  // units = 2000 ÷ 14.25 = 140.35 → 141; revenue = 141 × 25 = 3,525; per day = 141 ÷ 26 = 5.42
+  // target units = 3000 ÷ 14.25 = 210.53 → 211; revenue = 211 × 25 = 5,275
+  const r = compute("break-even", { fixed_costs: 2000, price: 25, var_cost: 10, card_fee: 3, target_profit: 1000, days: 26 });
+  near(r.contribution, 14.25); near(r.cm_ratio, 0.57, 0.0001); assert.strictEqual(r.units, 141); near(r.revenue, 3525);
+  near(r.per_day, 5.42); assert.strictEqual(r.target_units, 211); near(r.target_revenue, 5275);
+});
+test("break-even guards: price at or below cost, zero price give NaN; exact division doesn't round up", () => {
+  const loss = compute("break-even", { fixed_costs: 1000, price: 10, var_cost: 10, card_fee: 0, target_profit: 0, days: 30 });
+  assert.ok(Number.isNaN(loss.units)); assert.ok(Number.isNaN(loss.revenue)); assert.ok(Number.isNaN(loss.contribution));
+  assert.ok(Number.isNaN(compute("break-even", { fixed_costs: 1000, price: 0, var_cost: 0 }).units));
+  // 700 ÷ (25 − 1 − 10 = 14) = exactly 50 units, not 51
+  assert.strictEqual(compute("break-even", { fixed_costs: 700, price: 25, var_cost: 10, card_fee: 4, target_profit: 0, days: 0 }).units, 50);
+});
 test("guards: impossible margins give NaN instead of a wrong price", () => {
   assert.ok(Number.isNaN(compute("cake-price", { ingredients: 10, margin: 99, card_fee: 5 }).price));
 });
