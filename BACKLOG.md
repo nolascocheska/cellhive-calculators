@@ -6,7 +6,7 @@ Status: `todo` · `built` · `blocked: <reason>`
 |---|---|---|---|---|
 | 1 | markup-vs-margin-calculator | Markup vs. Margin Calculator | small-business | built |
 | 2 | break-even-calculator | Break-Even Calculator (units and revenue) | small-business | built |
-| 3 | cookie-pricing-calculator | Cookie Pricing Calculator (per dozen) | home-bakery | todo |
+| 3 | cookie-pricing-calculator | Cookie Pricing Calculator (per dozen) | home-bakery | built |
 | 4 | cupcake-pricing-calculator | Cupcake Pricing Calculator | home-bakery | todo |
 | 5 | lawn-mowing-price-calculator | Lawn Mowing Price Calculator | small-business | todo |
 | 6 | pressure-washing-price-calculator | Pressure Washing Price Calculator (per sq ft) | small-business | todo |

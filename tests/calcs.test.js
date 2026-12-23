@@ -95,6 +95,30 @@ test("break-even guards: price at or below cost, zero price give NaN; exact divi
   // 700 ÷ (25 − 1 − 10 = 14) = exactly 50 units, not 51
   assert.strictEqual(compute("break-even", { fixed_costs: 700, price: 25, var_cost: 10, card_fee: 4, target_profit: 0, days: 0 }).units, 50);
 });
+test("cookie-price: 24 drop cookies, 1.5 hrs at $20, 25% margin, 2.9% card fee", () => {
+  // dozens = 24 ÷ 12 = 2; batch cost = 9 + 1.5 × 20 + 1.5 + 2.50 × 2 = 9 + 30 + 1.5 + 5 = 45.50
+  // cost per dozen = 45.50 ÷ 2 = 22.75; per cookie = 22.75 ÷ 12 = 1.8958
+  // price = 22.75 ÷ (1 − 0.25 − 0.029 = 0.721) = 31.553 → rounded up to 32; per cookie = 32 ÷ 12 = 2.6667
+  // profit per dozen = 32 × 0.971 − 22.75 = 31.072 − 22.75 = 8.322
+  // real hourly = (32 × 0.971 × 2 − 9 − 5 − 1.5) ÷ 1.5 = (62.144 − 15.5) ÷ 1.5 = 31.096
+  const r = compute("cookie-price", { batch_cookies: 24, ingredients: 9, packaging_dozen: 2.5, hours: 1.5, wage: 20, overhead: 1.5, margin: 25, card_fee: 2.9 });
+  near(r.cost_batch, 45.5); near(r.cost_dozen, 22.75); near(r.cost_cookie, 1.8958, 0.0001); near(r.price, 31.55);
+  assert.strictEqual(r.rounded, 32); near(r.per_cookie, 2.67); near(r.profit, 8.32); near(r.hourly_real, 31.10);
+});
+test("cookie-price: 36 decorated cookies, 6 hrs at $18, 30% margin, cash", () => {
+  // dozens = 3; batch cost = 15 + 6 × 18 + 3 + 4 × 3 = 15 + 108 + 3 + 12 = 138; per dozen = 138 ÷ 3 = 46
+  // price = 46 ÷ 0.70 = 65.714 → 66; per cookie = 66 ÷ 12 = 5.50; profit = 66 − 46 = 20
+  // real hourly = (66 × 3 − 15 − 12 − 3) ÷ 6 = (198 − 30) ÷ 6 = 28
+  const r = compute("cookie-price", { batch_cookies: 36, ingredients: 15, packaging_dozen: 4, hours: 6, wage: 18, overhead: 3, margin: 30, card_fee: 0 });
+  near(r.cost_batch, 138); near(r.cost_dozen, 46); near(r.price, 65.71); assert.strictEqual(r.rounded, 66);
+  near(r.per_cookie, 5.5); near(r.profit, 20); near(r.hourly_real, 28);
+});
+test("cookie-price guards: zero cookies, negative cost, impossible margin give NaN", () => {
+  const base = { batch_cookies: 24, ingredients: 9, packaging_dozen: 2.5, hours: 1.5, wage: 20, overhead: 1.5, margin: 25, card_fee: 2.9 };
+  assert.ok(Number.isNaN(compute("cookie-price", { ...base, batch_cookies: 0 }).rounded));
+  assert.ok(Number.isNaN(compute("cookie-price", { ...base, ingredients: -1 }).cost_dozen));
+  assert.ok(Number.isNaN(compute("cookie-price", { ...base, margin: 98 }).price));
+});
 test("guards: impossible margins give NaN instead of a wrong price", () => {
   assert.ok(Number.isNaN(compute("cake-price", { ingredients: 10, margin: 99, card_fee: 5 }).price));
 });

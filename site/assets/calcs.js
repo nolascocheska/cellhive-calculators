@@ -150,9 +150,27 @@
         target_units: targetUnits, target_revenue: targetUnits * price,
       };
     },
+    // ------------------------------------------------------------ Cookie price (per dozen)
+    "cookie-price": (i) => {
+      const batch = n(i.batch_cookies), dozens = batch / 12;
+      const costs = [n(i.ingredients), n(i.packaging_dozen), n(i.hours), n(i.wage), n(i.overhead)];
+      const card = pct(i.card_fee), denom = 1 - pct(i.margin) - card;
+      const ok = batch > 0 && costs.every((c) => c >= 0) && card >= 0 && denom > 0;
+      if (!ok) return { cost_batch: NaN, cost_dozen: NaN, cost_cookie: NaN, price: NaN, rounded: NaN, per_cookie: NaN, profit: NaN, hourly_real: NaN };
+      const cost_batch = n(i.ingredients) + n(i.hours) * n(i.wage) + n(i.overhead) + n(i.packaging_dozen) * dozens;
+      const cost_dozen = cost_batch / dozens;
+      const price = cost_dozen / denom;
+      const rounded = ceilTo(price, 1);
+      const keepBatch = rounded * (1 - card) * dozens;
+      return {
+        cost_batch, cost_dozen, cost_cookie: cost_dozen / 12, price, rounded,
+        per_cookie: rounded / 12, profit: rounded * (1 - card) - cost_dozen,
+        hourly_real: safeDiv(keepBatch - n(i.ingredients) - n(i.packaging_dozen) * dozens - n(i.overhead), n(i.hours)),
+      };
+    },
   };
 
-  const api = { compute: (id, inputs) => CALCS[id](inputs), ids: Object.keys(CALCS) };
+  const api ={ compute: (id, inputs) => CALCS[id](inputs), ids: Object.keys(CALCS) };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.CellhiveCalcs = api;
 })(typeof window !== "undefined" ? window : globalThis);
