@@ -295,6 +295,8 @@ def build():
     (SITE / "404.html").write_text(nf)
     spreadsheets_page()
     (SITE / ".nojekyll").write_text("")
+    if CFG.get("indexnow_key"):
+        (SITE / f"{CFG['indexnow_key']}.txt").write_text(CFG["indexnow_key"])
     urls = ["/"] + [f"/{p['slug']}/" for p in PAGES] + ["/spreadsheets/", "/about/", "/privacy/"]
     (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                                       "".join(f"  <url><loc>{BASE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n")
